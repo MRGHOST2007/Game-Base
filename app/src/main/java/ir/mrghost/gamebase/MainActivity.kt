@@ -38,7 +38,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import ir.mrghost.gamebase.screens.FavoritesScreen
 import ir.mrghost.gamebase.screens.GameDetailScreen
-import ir.mrghost.gamebase.screens.GamesListScreen
 import ir.mrghost.gamebase.screens.HomeScreen
 import ir.mrghost.gamebase.screens.ReviewDetailScreen
 import ir.mrghost.gamebase.screens.ReviewsScreen
@@ -66,7 +65,7 @@ class MainActivity : ComponentActivity() {
                     ) { backStackEntry ->
                         val gameId = backStackEntry.arguments?.getLong("gameId") ?: 0L
 
-                        GameDetailScreen(gameID = gameId)
+                        GameDetailScreen(gameID = gameId, navController = navController)
 
                     }
 
@@ -92,7 +91,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     fun MainScreen(navController: NavController) {
-        val pagerState = rememberPagerState(pageCount = { 4 }, initialPage = 0)
+        val pagerState = rememberPagerState(pageCount = { 3 }, initialPage = 0)
 
         Scaffold(
             modifier = Modifier.fillMaxSize(), floatingActionButton = {
@@ -112,9 +111,8 @@ class MainActivity : ComponentActivity() {
         HorizontalPager(state = pagerState, modifier = modifier) {
             when (it) {
                 0 -> HomeScreen(navController)
-                1 -> GamesListScreen(navController)
-                2 -> FavoritesScreen(navController)
-                3 -> ReviewsScreen(navController)
+                1 -> FavoritesScreen(navController)
+                2 -> ReviewsScreen(navController)
             }
         }
     }
@@ -172,24 +170,6 @@ class MainActivity : ComponentActivity() {
                         },
                         icon = {
                             Icon(
-                                painter = painterResource(R.drawable.controller_24),
-                                contentDescription = null
-                            )
-                        },
-                        label = { Text("Games", style = MaterialTheme.typography.bodyLarge) },
-                        alwaysShowLabel = false
-                    )
-                    NavigationBarItem(
-                        selected = pagerState.currentPage == 2,
-                        onClick = {
-                            coroutine.launch {
-                                pagerState.animateScrollToPage(
-                                    2, animationSpec = spring(stiffness = Spring.StiffnessLow)
-                                )
-                            }
-                        },
-                        icon = {
-                            Icon(
                                 painter = painterResource(R.drawable.star_24),
                                 contentDescription = null
                             )
@@ -198,11 +178,11 @@ class MainActivity : ComponentActivity() {
                         alwaysShowLabel = false
                     )
                     NavigationBarItem(
-                        selected = pagerState.currentPage == 3,
+                        selected = pagerState.currentPage == 2,
                         onClick = {
                             coroutine.launch {
                                 pagerState.animateScrollToPage(
-                                    3, animationSpec = spring(stiffness = Spring.StiffnessLow)
+                                    2, animationSpec = spring(stiffness = Spring.StiffnessLow)
                                 )
                             }
                         },

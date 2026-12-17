@@ -1,12 +1,15 @@
 package ir.mrghost.gamebase
 
 import android.content.Context
-import ir.mrghost.gamebase.data.local.FakeGameRepository
 import ir.mrghost.gamebase.data.local.GameBaseDatabase
 import ir.mrghost.gamebase.data.local.GameRepository
 import ir.mrghost.gamebase.data.local.favorites.FavoritesRepository
+import ir.mrghost.gamebase.data.local.search.SearchHistoryRepository
 import ir.mrghost.gamebase.data.remote.GameBladeApi
 import ir.mrghost.gamebase.data.remote.GameBladeRepository
+import ir.mrghost.gamebase.data.remote.rawg.RawgApi
+import ir.mrghost.gamebase.data.remote.rawg.RawgGameRepository
+import ir.mrghost.gamebase.utils.NetworkObserver
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -23,16 +26,29 @@ object AppModule {
         GameBaseDatabase.getInstance(appContext)
     }
 
-    private val gameRepository: FakeGameRepository by lazy {
-        FakeGameRepository()
+    private val rawgGameRepository: RawgGameRepository by lazy {
+        RawgGameRepository(
+            rawgApi = provideRawgApi(),
+            cachedGameDao = database.cachedGameDao()
+        )
     }
 
     private val favoritesRepository: FavoritesRepository by lazy {
         FavoritesRepository(database.favoriteDao())
     }
 
-    fun provideGameRepository(): GameRepository = gameRepository
+    private val searchHistoryRepository by lazy {
+        SearchHistoryRepository(database.recentSearchDao())
+    }
+
+    private val networkObserver by lazy {
+        NetworkObserver(appContext)
+    }
+
+    fun provideGameRepository(): GameRepository = rawgGameRepository
     fun provideFavoritesRepository(): FavoritesRepository = favoritesRepository
+    fun provideSearchHistoryRepository(): SearchHistoryRepository = searchHistoryRepository
+    fun provideNetworkObserver(): NetworkObserver = networkObserver
 
     private fun provideOkHttpClient(): OkHttpClient {
         return OkHttpClient.Builder()
@@ -41,6 +57,17 @@ object AppModule {
             })
             .build()
     }
+
+    private fun provideRawgRetrofit(): Retrofit {
+        return Retrofit.Builder()
+            .baseUrl(RawgApi.BASE_URL)
+            .addConverterFactory(GsonConverterFactory.create())
+            .client(provideOkHttpClient())
+            .build()
+    }
+
+    fun provideRawgApi(): RawgApi =
+        provideRawgRetrofit().create(RawgApi::class.java)
 
     private fun provideGameBladeRetrofit(): Retrofit {
         return Retrofit.Builder()

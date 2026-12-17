@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import ir.mrghost.gamebase.AppModule
 import ir.mrghost.gamebase.data.local.Game
 import ir.mrghost.gamebase.data.local.GameRepository
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,10 +22,26 @@ class GameDetailViewModel(
     private val _game = MutableStateFlow<Game?>(null)
     val game: StateFlow<Game?> = _game.asStateFlow()
 
+    private val _screenshots = MutableStateFlow<List<String>>(emptyList())
+    val screenshots: StateFlow<List<String>> = _screenshots.asStateFlow()
+
+    private val _similarGames = MutableStateFlow<List<Game>>(emptyList())
+    val similarGames: StateFlow<List<Game>> = _similarGames.asStateFlow()
+
     fun loadGame(gameId: Long) {
         viewModelScope.launch {
-            val loadedGame = repository.getAllGames().find { it.id == gameId }
+            _game.value = null
+            _screenshots.value = emptyList()
+            _similarGames.value = emptyList()
+
+            val gameDeferred = async { repository.getGameById(gameId) }
+            val screenshotsDeferred = async { repository.getGameScreenshots(gameId) }
+            val similarDeferred = async { repository.getSimilarGames(gameId) }
+
+            val loadedGame = gameDeferred.await()
             _game.value = loadedGame
+            _screenshots.value = screenshotsDeferred.await()
+            _similarGames.value = similarDeferred.await()
 
             loadedGame?.let {
                 _isFavorite.value = favoritesRepository.isFavorite(it.id)

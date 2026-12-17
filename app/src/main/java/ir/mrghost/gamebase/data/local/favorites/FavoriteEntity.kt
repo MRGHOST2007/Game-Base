@@ -10,7 +10,8 @@ data class FavoriteEntity(
     @PrimaryKey
     val gameId: Long,
     val title: String,
-    val image: Int,
+    val image: Int = 0,
+    val imageUrl: String? = null,
     val rating: Float,
     val addedTimestamp: Long = System.currentTimeMillis()
 ) {
@@ -25,7 +26,8 @@ data class FavoriteEntity(
             description = "",
             rating = rating,
             price = 0f,
-            image = image
+            image = image,
+            imageUrl = imageUrl
         )
     }
 
@@ -35,6 +37,7 @@ data class FavoriteEntity(
                 gameId = game.id,
                 title = game.title,
                 image = game.image,
+                imageUrl = game.imageUrl,
                 rating = game.rating
             )
         }

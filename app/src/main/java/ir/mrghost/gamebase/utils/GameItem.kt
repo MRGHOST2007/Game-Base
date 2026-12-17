@@ -27,6 +27,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import coil.compose.AsyncImage
 import ir.mrghost.gamebase.R
 import ir.mrghost.gamebase.data.local.Game
 
@@ -62,18 +63,34 @@ fun GameItem(game: Game, typeGameView: TypeGameView, navController: NavControlle
 
 @Composable
 private fun ContentOfItem(game: Game, navController: NavController) {
-    val imageRes = if (game.image != 0) game.image else R.drawable.placeholder
-    Image(
-        painter = painterResource(imageRes),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .fillMaxSize()
-            .clickable(onClick = {
-                navController.navigate("detail/${game.id}")
-            })
-    )
+    if (!game.imageUrl.isNullOrEmpty()) {
+        AsyncImage(
+            model = game.imageUrl,
+            contentDescription = game.title,
+            contentScale = ContentScale.Crop,
+            placeholder = painterResource(R.drawable.placeholder),
+            error = painterResource(R.drawable.placeholder),
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .fillMaxSize()
+                .clickable(onClick = {
+                    navController.navigate("detail/${game.id}")
+                })
+        )
+    } else {
+        val imageRes = if (game.image != 0) game.image else R.drawable.placeholder
+        Image(
+            painter = painterResource(imageRes),
+            contentDescription = game.title,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .clip(RoundedCornerShape(12.dp))
+                .fillMaxSize()
+                .clickable(onClick = {
+                    navController.navigate("detail/${game.id}")
+                })
+        )
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()

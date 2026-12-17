@@ -14,6 +14,13 @@ data class Game(
     val genre: GameGenre,
     val description: String,
     val rating: Float,
-    val price: Float,
-    @DrawableRes val image: Int
+    val price: Float = 0f,
+    @DrawableRes val image: Int = 0,
+    val imageUrl: String? = null,
+    val metacritic: Int? = null,
+    val playtime: Int? = null,
+    val website: String? = null,
+    val platforms: List<String> = emptyList(),
+    val publishers: List<String> = emptyList(),
+    val tags: List<String> = emptyList()
 ) : Parcelable

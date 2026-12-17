@@ -26,9 +26,11 @@ import ir.mrghost.gamebase.viewmodel.FavoritesViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FavoritesScreen(navController: NavController) {
+fun FavoritesScreen(
+    navController: NavController,
+    viewModel: FavoritesViewModel = viewModel()
+) {
 
-    val viewModel: FavoritesViewModel = viewModel()
     val favorites by viewModel.favorites.collectAsState()
 
     Column(
