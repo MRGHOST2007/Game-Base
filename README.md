@@ -86,29 +86,8 @@ Do not commit `local.properties` or API keys to version control.
 
 The project requires Android Studio with Kotlin and Jetpack Compose support.
 
-## Adding a game
-
-Game entries can be added to the local game repository. Each game should have a unique ID and include its title, genre, developer, description, rating, price, release year, and image resource.
-
-## Contributing
-
-Contributions are welcome:
-
-1. Fork the repository.
-2. Create a feature branch.
-3. Make and test your changes.
-4. Open a pull request with a clear description.
-
-## License
-
-No license file is currently included. Please contact the repository owner before redistributing the project.
-
 ## Author
 
 **Amir Mahdi Heidary**
 
-- GitHub: [@MRGHOST2007](https://github.com/MRGHOST2007)
-
----
-
-Built with ❤️ using Kotlin and Jetpack Compose.
+- Telegram: @mrghost2007
