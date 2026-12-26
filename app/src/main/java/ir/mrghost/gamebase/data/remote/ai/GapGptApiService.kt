@@ -14,7 +14,7 @@ data class GapGptMessage(
 
 @Keep
 data class GapGptChatRequest(
-    @SerializedName("model") val model: String = "gapgpt/deepseek-v4.1-flash",
+    @SerializedName("model") val model: String = "gapgpt-gemma-26b-a4b",
     @SerializedName("messages") val messages: List<GapGptMessage>
 )
 

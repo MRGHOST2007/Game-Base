@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
+import java.net.SocketTimeoutException
+import javax.inject.Inject
 
 data class ChatMessage(
     val text: String,
@@ -29,7 +31,7 @@ data class ChatUiState(
 )
 
 @HiltViewModel
-class ChatViewModel @javax.inject.Inject constructor(
+class ChatViewModel @Inject constructor(
     private val chatMessageDao: ChatMessageDao,
     private val gapGptRepository: GapGptRepository
 ) : ViewModel() {
@@ -114,11 +116,18 @@ class ChatViewModel @javax.inject.Inject constructor(
                     currentState.copy(messages = mutableList, isLoading = false)
                 }
                 chatMessageDao.insert(ChatMessageEntity(text = replyText, isUser = false))
+            } catch (e: SocketTimeoutException) {
+                _state.update {
+                    it.copy(
+                        isLoading = false,
+                        error = "⚠️ Request timed out. The AI model took too long to reply. Please try again."
+                    )
+                }
             } catch (e: HttpException) {
                 val rawBody = e.response()?.errorBody()?.string() ?: e.message()
                 val errorMsg = when (e.code()) {
                     401 -> "⚠️ GapGPT API Error 401: Invalid or Unauthorized API key. Check GAPGPT_API_KEY in local.properties."
-                    404 -> "⚠️ GapGPT API Error 404: $rawBody"
+                    404 -> "⚠️ GapGPTAPI Error 404: $rawBody"
                     429 -> "⚠️ GapGPT API Error 429: Rate limit exceeded. Please wait a moment."
                     else -> "⚠️ GapGPT API HTTP Error ${e.code()}: $rawBody"
                 }
