@@ -1,13 +1,8 @@
 package ir.mrghost.gamebase
 
 import android.app.Application
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import dagger.hilt.android.HiltAndroidApp
 
+@HiltAndroidApp
 class GameBaseApplication : Application() {
-    override fun onCreate() {
-        super.onCreate()
-        AppModule.init(this)
-    }
 }

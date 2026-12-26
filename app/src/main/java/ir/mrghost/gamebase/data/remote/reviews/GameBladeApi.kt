@@ -1,7 +1,5 @@
-package ir.mrghost.gamebase.data.remote
+package ir.mrghost.gamebase.data.remote.reviews
 
-import ir.mrghost.gamebase.data.remote.reviews.MediaResponse
-import ir.mrghost.gamebase.data.remote.reviews.ReviewResponse
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query

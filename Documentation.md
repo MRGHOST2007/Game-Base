@@ -459,7 +459,7 @@ While the project currently implements logic directly in ViewModels, the archite
 | `detail/{gameId}` | `GameDetailScreen` | `gameId: Long` |
 | `favorites` | `FavoritesScreen` | None |
 | `reviews` | `ReviewsScreen` | None |
-| `reviewBySlug/{slug}` | `ReviewDetailScreen` | `slug: String` |
+| `reviewBySlug/{slug}` | `WebPageScreen` | `slug: String` |
 
 ---
 
@@ -512,7 +512,7 @@ While the project currently implements logic directly in ViewModels, the archite
 - `ReviewModel.kt`
 - `ReviewsViewModel.kt`
 - `ReviewsScreen.kt`
-- `ReviewDetailScreen.kt`
+- `WebPageScreen.kt`
 
 ---
 

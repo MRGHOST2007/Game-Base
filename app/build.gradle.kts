@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.ksp)
     alias(libs.plugins.kotlin.kapt)
+    alias(libs.plugins.hilt.android)
 }
 
 val localProperties = Properties()
@@ -25,11 +26,16 @@ android {
         applicationId = "ir.mrghost.gamebase"
         minSdk = 24
         targetSdk = 36
-        versionCode = 6
-        versionName = "2.0"
+        versionCode = 8
+        versionName = "4.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         val rawgApiKey: String = localProperties.getProperty("RAWG_API_KEY")?.replace("\"", "") ?: ""
         buildConfigField("String", "RAWG_API_KEY", "\"$rawgApiKey\"")
+
+        val gapGptApiKey: String = (localProperties.getProperty("GAPGPT_API_KEY")
+            ?: localProperties.getProperty("GAP_GPT_API_KEY")
+            ?: "").replace("\"", "")
+        buildConfigField("String", "GAPGPT_API_KEY", "\"$gapGptApiKey\"")
     }
 
     buildTypes {
@@ -85,6 +91,10 @@ dependencies {
 
     //ViewModel
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.hilt.android)
+    implementation(libs.hilt.navigation.compose)
+    kapt(libs.hilt.compiler)
+    kapt(libs.kotlin.metadata.jvm)
 
     //Room Database
     implementation(libs.androidx.room.runtime)

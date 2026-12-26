@@ -2,96 +2,76 @@ package ir.mrghost.gamebase.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ir.mrghost.gamebase.AppModule
+import dagger.hilt.android.lifecycle.HiltViewModel
+import ir.mrghost.gamebase.data.remote.reviews.GameBladeRepository
 import ir.mrghost.gamebase.data.remote.reviews.ReviewResponse
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class ReviewsViewModel : ViewModel() {
-
-    private val repository = AppModule.provideGameBladeRepository()
+@HiltViewModel
+class ReviewsViewModel @Inject constructor(
+    private val repository: GameBladeRepository
+) : ViewModel() {
 
     private val _reviews = MutableStateFlow<List<ReviewResponse>>(emptyList())
     val reviews: StateFlow<List<ReviewResponse>> = _reviews.asStateFlow()
 
-    private val _isLoading = MutableStateFlow(false)
+    private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
-    private val _isLoadingMore = MutableStateFlow(false)
-    val isLoadingMore: StateFlow<Boolean> = _isLoadingMore.asStateFlow()
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
-    private val _isLoaded = MutableStateFlow(false)
-    val isLoaded: StateFlow<Boolean> = _isLoaded.asStateFlow()
+    init {
+        loadReviews()
+    }
 
-    private val _error = MutableStateFlow<String?>(null)
-    val error: StateFlow<String?> = _error.asStateFlow()
-
-    private var currentPage = 1
-    private var hasMorePages = true
-    private val perPage = 10
-
-    fun loadReviews(forceRefresh: Boolean = false) {
-
-        if (_isLoaded.value && !forceRefresh) {
-            return
-        }
-
+    fun loadReviews() {
         viewModelScope.launch {
             _isLoading.value = true
-            _error.value = null
-
-            currentPage = 1
-            hasMorePages = true
-
-            val result = repository.getReviews(page = currentPage, perPage = perPage)
-            if (result.isEmpty()) {
-                _error.value = "No reviews found"
-                _isLoading.value = false
-                return@launch
-            } else {
+            try {
+                val result = repository.getReviews(page = 1, perPage = 20)
                 for (review in result) {
                     review.featuredMedia?.let { mediaId ->
                         val media = repository.getMedia(mediaId)
                         review.imageUrl = media?.sourceUrl
                     }
+                    if (review.link.isEmpty()) {
+                        review.link = "https://gameblade.ir/review-${review.slug}/"
+                    }
                 }
                 _reviews.value = result
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                _isLoading.value = false
             }
-
-            _isLoaded.value = true
-            _isLoading.value = false
         }
     }
 
-    fun loadMore() {
-        if (isLoadingMore.value || !hasMorePages) return
-
+    fun refreshReviews() {
         viewModelScope.launch {
-            _isLoadingMore.value = true
-            val nextPage = currentPage + 1
-            val result = repository.getReviews(nextPage, perPage)
-
-            if (result.isNotEmpty()) {
-                for (it in result) {
-                    it.featuredMedia?.let { mediaId ->
+            _isRefreshing.value = true
+            try {
+                val result = repository.getReviews(page = 1, perPage = 20)
+                for (review in result) {
+                    review.featuredMedia?.let { mediaId ->
                         val media = repository.getMedia(mediaId)
-                        it.imageUrl = media?.sourceUrl
+                        review.imageUrl = media?.sourceUrl
                     }
-                    if (it.link.isEmpty()) {
-                        it.link = "https://gameblade.ir/review-${it.slug}/"
+                    if (review.link.isEmpty()) {
+                        review.link = "https://gameblade.ir/review-${review.slug}/"
                     }
                 }
-                val currentList = _reviews.value.toMutableList()
-                currentList.addAll(result)
-                _reviews.value = currentList
-
-                currentPage = nextPage
+                _reviews.value = result
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                _isRefreshing.value = false
             }
-
-            _isLoadingMore.value = false
         }
     }
-
 }

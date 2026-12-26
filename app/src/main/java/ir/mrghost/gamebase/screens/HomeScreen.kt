@@ -9,6 +9,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -60,9 +62,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import ir.mrghost.gamebase.R
+import ir.mrghost.gamebase.data.local.Game
 import ir.mrghost.gamebase.utils.GameItem
 import ir.mrghost.gamebase.utils.HeaderIcon
 import ir.mrghost.gamebase.utils.ShimmerGameCard
@@ -71,24 +74,15 @@ import ir.mrghost.gamebase.utils.Utils
 import ir.mrghost.gamebase.viewmodel.HomeViewModel
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     navController: NavController,
-    viewModel: HomeViewModel = viewModel()
+    onSeeMore: (String?) -> Unit = {},
+    viewModel: HomeViewModel = hiltViewModel()
 ) {
     val scrollState = rememberScrollState()
-    val isLoading by viewModel.isLoading.collectAsState()
-    val isRefreshing by viewModel.isRefreshing.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
     val isConnected by viewModel.isConnected.collectAsState()
-    val query by viewModel.query.collectAsState()
-    val isSearching by viewModel.isSearching.collectAsState()
-    val searchResults by viewModel.searchResults.collectAsState()
-    val recentSearches by viewModel.recentSearches.collectAsState()
-    val selectedSortOption by viewModel.selectedSortOption.collectAsState()
-
-    val sheetState = rememberModalBottomSheetState()
-    var showFilterSheet by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -115,181 +109,28 @@ fun HomeScreen(
             }
         }
 
-        // Home Search Bar & Filter Button
-        Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        ) {
-            TextField(
-                value = query,
-                onValueChange = { viewModel.updateQuery(it) },
-                placeholder = { Text("Search games...") },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(R.drawable.search_24),
-                        contentDescription = "Search"
-                    )
-                },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        Text(
-                            text = "✕",
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .padding(horizontal = 12.dp)
-                                .clickable { viewModel.updateQuery("") }
-                        )
-                    }
-                },
-                singleLine = true,
-                shape = CircleShape,
-                colors = TextFieldDefaults.colors(
-                    errorIndicatorColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent,
-                    disabledIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                    focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                    errorContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                    disabledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f)
-                ),
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(CircleShape)
-                    .border(
-                        Utils.CustomBorder,
-                        shape = CircleShape
-                    )
-            )
-
-            Spacer(Modifier.width(8.dp))
-
-            // Filter Button
-            Button(
-                onClick = { showFilterSheet = true },
-                modifier = Modifier
-                    .size(56.dp)
-                    .border(
-                        Utils.CustomBorder,
-                        shape = CircleShape
-                    )
-                    .clip(CircleShape),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.75f),
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ),
-                shape = CircleShape,
-                contentPadding = PaddingValues(12.dp)
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.filter_24),
-                    contentDescription = "Filter",
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-        }
-
-        // Recent Searches History Chips
-        if (query.isBlank() && recentSearches.isNotEmpty()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Recent Searches",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "Clear All",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable { viewModel.clearSearchHistory() }
-                    )
-                }
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(top = 4.dp)
-                ) {
-                    items(recentSearches) { recent ->
-                        SuggestionChip(
-                            onClick = { viewModel.updateQuery(recent.query) },
-                            label = { Text(recent.query, style = MaterialTheme.typography.bodySmall) }
-                        )
-                    }
-                }
-            }
-        }
-
         // Pull to Refresh Box Wrapping Content
         PullToRefreshBox(
-            isRefreshing = isRefreshing,
+            isRefreshing = uiState.isRefreshing,
             onRefresh = { viewModel.refreshHomeScreenData() },
             modifier = Modifier.fillMaxSize()
         ) {
-            // Content Area: Search Results or Categories
-            if (query.isNotBlank()) {
-                if (isSearching) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = 64.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
-                } else if (searchResults.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = 64.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "No games found for \"$query\"",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(bottom = 100.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        items(
-                            items = searchResults,
-                            key = { it.id }
-                        ) { game ->
-                            GameItem(game, TypeGameView.Big, navController)
-                        }
-
-                        item {
-                            HorizontalDivider(thickness = 80.dp, color = Color.Transparent)
-                        }
-                    }
-                }
-            } else if (isLoading) {
+            if (uiState.isLoading) {
                 // Shimmer Loading Skeleton Screen
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .background(Color(0xFF0D0E15))
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     ShimmerGameCard(TypeGameView.Big)
                     ShimmerRow()
                     ShimmerRow()
+                }
+            } else if (uiState.error != null && uiState.topPagerGames.isEmpty()) {
+                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Text(uiState.error ?: "Unable to load games", color = MaterialTheme.colorScheme.error)
                 }
             } else {
                 Column(
@@ -309,23 +150,10 @@ fun HomeScreen(
                         TopPager(viewModel = viewModel, navController = navController)
                     }
 
-                    ListRows(viewModel = viewModel, navController = navController)
+    ListRows(viewModel = viewModel, navController = navController, onSeeMore = onSeeMore)
                 }
             }
         }
-    }
-
-    // Filter & Sort Bottom Sheet
-    if (showFilterSheet) {
-        FilterBottomSheet(
-            sheetState = sheetState,
-            currentSort = selectedSortOption,
-            onDismiss = { showFilterSheet = false },
-            onSortSelected = { sortOption ->
-                viewModel.updateSortOption(sortOption)
-                showFilterSheet = false
-            }
-        )
     }
 }
 
@@ -343,65 +171,6 @@ private fun ShimmerRow() {
             items(3) {
                 ShimmerGameCard(TypeGameView.Compact)
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun FilterBottomSheet(
-    sheetState: SheetState,
-    currentSort: String,
-    onDismiss: () -> Unit,
-    onSortSelected: (String) -> Unit
-) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-        dragHandle = { BottomSheetDefaults.DragHandle() }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(
-                text = "Sort Games By",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-
-            val sortOptions = listOf(
-                "-rating" to "⭐ Highest Rated",
-                "-metacritic" to "🟢 Metacritic Score",
-                "-released" to "📅 Latest Release Year"
-            )
-
-            sortOptions.forEach { (key, label) ->
-                val selected = currentSort == key
-                FilterChip(
-                    selected = selected,
-                    onClick = { onSortSelected(key) },
-                    label = {
-                        Text(
-                            text = label,
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.Start
-                        )
-                    },
-                    shape = CircleShape,
-                    border = if (selected) FilterChipDefaults.filterChipBorder(
-                        selectedBorderColor = Color.Transparent,
-                        enabled = true,
-                        selected = selected
-                    ) else Utils.CustomBorder,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            Spacer(Modifier.height(16.dp))
         }
     }
 }
@@ -453,7 +222,7 @@ private fun TopPager(viewModel: HomeViewModel, navController: NavController) {
 }
 
 @Composable
-private fun ListRows(viewModel: HomeViewModel, navController: NavController) {
+private fun ListRows(viewModel: HomeViewModel, navController: NavController, onSeeMore: (String?) -> Unit) {
     val gameAwards by viewModel.gameAwards.collectAsState()
     val actionGames by viewModel.actionGames.collectAsState()
     val rpgGames by viewModel.rpgGames.collectAsState()
@@ -461,115 +230,47 @@ private fun ListRows(viewModel: HomeViewModel, navController: NavController) {
     val strategyGames by viewModel.strategyGames.collectAsState()
     val platformerGames by viewModel.platformerGames.collectAsState()
 
-    if (gameAwards.isNotEmpty()) {
-        Text(
-            text = "Game Awards & Metacritic Hits",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        LazyRow(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(
-                items = gameAwards,
-                key = { it.id }
-            ) { game ->
-                GameItem(game, TypeGameView.Compact, navController)
-            }
-        }
-    }
+    GameSectionRow("GOTY & Game Awards 🏆", gameAwards, navController, onSeeMore, genreFilter = null)
+    GameSectionRow("Action Packed ⚔️", actionGames, navController, onSeeMore, genreFilter = "Action")
+    GameSectionRow("RPG & Quests 🗡️", rpgGames, navController, onSeeMore, genreFilter = "RPG")
+    GameSectionRow("Adventure 🏹", adventureGames, navController, onSeeMore, genreFilter = "Adventure")
+    GameSectionRow("Strategy & Tactics 🧠", strategyGames, navController, onSeeMore, genreFilter = "Strategy")
+    GameSectionRow("Platformer Games 🍄", platformerGames, navController, onSeeMore, genreFilter = "Platformer")
+}
 
-    if (actionGames.isNotEmpty()) {
-        Text(
-            text = "Action & Shooters",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        LazyRow(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(
-                items = actionGames,
-                key = { it.id }
-            ) { game ->
-                GameItem(game, TypeGameView.Compact, navController)
-            }
-        }
-    }
+@Composable
+private fun GameSectionRow(
+    title: String,
+    games: List<Game>,
+    navController: NavController,
+    onSeeMore: (String?) -> Unit,
+    genreFilter: String? = null
+) {
+    if (games.isEmpty()) return
 
-    if (rpgGames.isNotEmpty()) {
-        Text(
-            text = "RPGs & Fantasy",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        LazyRow(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            items(
-                items = rpgGames,
-                key = { it.id }
-            ) { game ->
-                GameItem(game, TypeGameView.Compact, navController)
-            }
-        }
-    }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.White
+            )
 
-    if (adventureGames.isNotEmpty()) {
-        Text(
-            text = "Adventure & Exploration",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        LazyRow(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(
-                items = adventureGames,
-                key = { it.id }
-            ) { game ->
-                GameItem(game, TypeGameView.Compact, navController)
-            }
+            Text(
+                text = "See More >",
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable {
+                    onSeeMore(genreFilter)
+                }
+            )
         }
-    }
-
-    if (strategyGames.isNotEmpty()) {
-        Text(
-            text = "Strategy & Tactics",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        LazyRow(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(
-                items = strategyGames,
-                key = { it.id }
-            ) { game ->
-                GameItem(game, TypeGameView.Compact, navController)
-            }
-        }
-    }
-
-    if (platformerGames.isNotEmpty()) {
-        Text(
-            text = "Platformers & Indie",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        LazyRow(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(
-                items = platformerGames,
-                key = { it.id }
-            ) { game ->
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(games, key = { it.id }) { game ->
                 GameItem(game, TypeGameView.Compact, navController)
             }
         }

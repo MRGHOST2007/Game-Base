@@ -1,16 +1,19 @@
 package ir.mrghost.gamebase.viewmodel
 
 import androidx.lifecycle.ViewModel
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import androidx.lifecycle.viewModelScope
-import ir.mrghost.gamebase.AppModule
 import ir.mrghost.gamebase.data.local.favorites.FavoriteEntity
+import ir.mrghost.gamebase.data.local.favorites.FavoritesRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 
-class FavoritesViewModel : ViewModel() {
-
-    private val favoritesRepository = AppModule.provideFavoritesRepository()
+@HiltViewModel
+class FavoritesViewModel @Inject constructor(
+    private val favoritesRepository: FavoritesRepository
+) : ViewModel() {
 
     val favorites: StateFlow<List<FavoriteEntity>> = favoritesRepository.getAllFavorites()
         .stateIn(

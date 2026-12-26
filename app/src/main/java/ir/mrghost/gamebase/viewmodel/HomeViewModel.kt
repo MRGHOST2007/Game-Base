@@ -2,33 +2,43 @@ package ir.mrghost.gamebase.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import ir.mrghost.gamebase.AppModule
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import ir.mrghost.gamebase.data.local.Game
 import ir.mrghost.gamebase.data.local.GameRepository
-import ir.mrghost.gamebase.data.local.search.RecentSearchEntity
-import ir.mrghost.gamebase.data.local.search.SearchHistoryRepository
 import ir.mrghost.gamebase.utils.GameGenre
 import ir.mrghost.gamebase.utils.NetworkObserver
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class HomeViewModel(
-    private val repository: GameRepository = AppModule.provideGameRepository(),
-    private val searchHistoryRepository: SearchHistoryRepository = AppModule.provideSearchHistoryRepository(),
-    private val networkObserver: NetworkObserver = AppModule.provideNetworkObserver()
+data class HomeUiState(
+    val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
+    val error: String? = null,
+    val topPagerGames: List<Game> = emptyList(),
+    val gameAwards: List<Game> = emptyList(),
+    val actionGames: List<Game> = emptyList(),
+    val rpgGames: List<Game> = emptyList(),
+    val adventureGames: List<Game> = emptyList(),
+    val strategyGames: List<Game> = emptyList(),
+    val platformerGames: List<Game> = emptyList()
+)
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val repository: GameRepository,
+    private val networkObserver: NetworkObserver
 ) : ViewModel() {
 
-    val isConnected: StateFlow<Boolean> = networkObserver.isConnected
+    private val _uiState = MutableStateFlow(HomeUiState())
+    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    val recentSearches: StateFlow<List<RecentSearchEntity>> = searchHistoryRepository.getRecentSearches()
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    val isConnected: StateFlow<Boolean> = networkObserver.isConnected
 
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -36,18 +46,8 @@ class HomeViewModel(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
-    private val _query = MutableStateFlow("")
-    val query: StateFlow<String> = _query.asStateFlow()
-
-    private val _isSearching = MutableStateFlow(false)
-    val isSearching: StateFlow<Boolean> = _isSearching.asStateFlow()
-
-    private val _searchResults = MutableStateFlow<List<Game>>(emptyList())
-    val searchResults: StateFlow<List<Game>> = _searchResults.asStateFlow()
-
-    // Sort Option: "-rating", "-metacritic", "-released"
-    private val _selectedSortOption = MutableStateFlow("-rating")
-    val selectedSortOption: StateFlow<String> = _selectedSortOption.asStateFlow()
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error.asStateFlow()
 
     private val _topPagerGames = MutableStateFlow<List<Game>>(emptyList())
     val topPagerGames: StateFlow<List<Game>> = _topPagerGames.asStateFlow()
@@ -70,100 +70,60 @@ class HomeViewModel(
     private val _platformerGames = MutableStateFlow<List<Game>>(emptyList())
     val platformerGames: StateFlow<List<Game>> = _platformerGames.asStateFlow()
 
-    private var searchJob: Job? = null
-
     init {
-        loadHomeScreenData()
+        viewModelScope.launch {
+            loadHomeScreenData()
+        }
     }
 
-    fun loadHomeScreenData() {
-        viewModelScope.launch {
-            _isLoading.value = true
-            try {
-                val topDeferred = async { repository.getTopPagerGames() }
-                val awardsDeferred = async { repository.getGameAwards() }
-                val actionDeferred = async { repository.getGamesByGenre(GameGenre.Action) }
-                val rpgDeferred = async { repository.getGamesByGenre(GameGenre.RPG) }
-                val adventureDeferred = async { repository.getGamesByGenre(GameGenre.Adventure) }
-                val strategyDeferred = async { repository.getGamesByGenre(GameGenre.Strategy) }
-                val platformerDeferred = async { repository.getGamesByGenre(GameGenre.Platformer) }
+    private suspend fun loadHomeScreenData() = coroutineScope {
+        _isLoading.value = true
+        _uiState.update { it.copy(isLoading = true) }
+        _error.value = null
+        _uiState.update { it.copy(error = null) }
+        try {
+            val topDeferred = async { repository.getTopPagerGames() }
+            val awardsDeferred = async { repository.getGameAwards() }
+            val actionDeferred = async { repository.getGamesByGenre(GameGenre.Action) }
+            val rpgDeferred = async { repository.getGamesByGenre(GameGenre.RPG) }
+            val adventureDeferred = async { repository.getGamesByGenre(GameGenre.Adventure) }
+            val strategyDeferred = async { repository.getGamesByGenre(GameGenre.Strategy) }
+            val platformerDeferred = async { repository.getGamesByGenre(GameGenre.Platformer) }
 
-                _topPagerGames.value = topDeferred.await()
-                _gameAwards.value = awardsDeferred.await()
-                _actionGames.value = actionDeferred.await()
-                _rpgGames.value = rpgDeferred.await()
-                _adventureGames.value = adventureDeferred.await()
-                _strategyGames.value = strategyDeferred.await()
-                _platformerGames.value = platformerDeferred.await()
-            } catch (e: Exception) {
-                e.printStackTrace()
-            } finally {
-                _isLoading.value = false
-            }
+            _topPagerGames.value = topDeferred.await()
+            _uiState.update { it.copy(topPagerGames = _topPagerGames.value) }
+            _gameAwards.value = awardsDeferred.await()
+            _uiState.update { it.copy(gameAwards = _gameAwards.value) }
+            _actionGames.value = actionDeferred.await()
+            _uiState.update { it.copy(actionGames = _actionGames.value) }
+            _rpgGames.value = rpgDeferred.await()
+            _uiState.update { it.copy(rpgGames = _rpgGames.value) }
+            _adventureGames.value = adventureDeferred.await()
+            _uiState.update { it.copy(adventureGames = _adventureGames.value) }
+            _strategyGames.value = strategyDeferred.await()
+            _uiState.update { it.copy(strategyGames = _strategyGames.value) }
+            _platformerGames.value = platformerDeferred.await()
+            _uiState.update { it.copy(platformerGames = _platformerGames.value) }
+        } catch (e: Exception) {
+            _error.value = e.message ?: "Unable to load games"
+            _uiState.update { it.copy(error = _error.value) }
+        } finally {
+            _isLoading.value = false
+            _uiState.update { it.copy(isLoading = false) }
         }
     }
 
     fun refreshHomeScreenData() {
         viewModelScope.launch {
             _isRefreshing.value = true
+            _uiState.update { it.copy(isRefreshing = true) }
             try {
                 loadHomeScreenData()
             } finally {
                 _isRefreshing.value = false
+                _uiState.update { it.copy(isRefreshing = false) }
             }
         }
     }
 
-    fun updateQuery(newQuery: String) {
-        _query.value = newQuery
-        searchJob?.cancel()
-
-        if (newQuery.isBlank()) {
-            _searchResults.value = emptyList()
-            _isSearching.value = false
-            return
-        }
-
-        searchJob = viewModelScope.launch {
-            _isSearching.value = true
-            delay(400) // Debounce typing
-            try {
-                val results = repository.searchGames(newQuery)
-                _searchResults.value = applySorting(results, _selectedSortOption.value)
-                searchHistoryRepository.saveSearch(newQuery)
-            } catch (e: Exception) {
-                e.printStackTrace()
-                _searchResults.value = emptyList()
-            } finally {
-                _isSearching.value = false
-            }
-        }
-    }
-
-    fun updateSortOption(sortOption: String) {
-        _selectedSortOption.value = sortOption
-        if (_searchResults.value.isNotEmpty()) {
-            _searchResults.value = applySorting(_searchResults.value, sortOption)
-        }
-    }
-
-    private fun applySorting(games: List<Game>, sortOption: String): List<Game> {
-        return when (sortOption) {
-            "-metacritic" -> games.sortedByDescending { it.metacritic ?: 0 }
-            "-released" -> games.sortedByDescending { it.releaseYear }
-            else -> games.sortedByDescending { it.rating }
-        }
-    }
-
-    fun removeSearchHistory(queryStr: String) {
-        viewModelScope.launch {
-            searchHistoryRepository.removeSearch(queryStr)
-        }
-    }
-
-    fun clearSearchHistory() {
-        viewModelScope.launch {
-            searchHistoryRepository.clearHistory()
-        }
-    }
 }

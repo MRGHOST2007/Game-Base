@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -16,8 +17,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import ir.mrghost.gamebase.utils.GameItem
 import ir.mrghost.gamebase.utils.HeaderIcon
@@ -28,14 +31,14 @@ import ir.mrghost.gamebase.viewmodel.FavoritesViewModel
 @Composable
 fun FavoritesScreen(
     navController: NavController,
-    viewModel: FavoritesViewModel = viewModel()
+    viewModel: FavoritesViewModel = hiltViewModel()
 ) {
-
     val favorites by viewModel.favorites.collectAsState()
 
     Column(
         modifier = Modifier
-            .fillMaxSize(),
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -48,18 +51,17 @@ fun FavoritesScreen(
             ) {
                 Text(
                     text = "No favorites yet\nStart adding games you love!",
-                    style = MaterialTheme.typography.headlineSmall,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
                 )
             }
         } else {
-
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-
                 items(
                     items = favorites,
                     key = { it.gameId }
@@ -69,20 +71,9 @@ fun FavoritesScreen(
                 }
 
                 item {
-                    HorizontalDivider(thickness = 200.dp, color = Color.Transparent)
+                    HorizontalDivider(thickness = 120.dp, color = Color.Transparent)
                 }
             }
         }
-
     }
-
 }
-
-//@Composable
-//@Preview(
-//    showBackground = true,
-//    showSystemUi = true,
-//)
-//fun Test() {
-//    GamesListScreen()
-//}

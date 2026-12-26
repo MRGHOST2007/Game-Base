@@ -1,7 +1,4 @@
-package ir.mrghost.gamebase.data.remote
-
-import ir.mrghost.gamebase.data.remote.reviews.MediaResponse
-import ir.mrghost.gamebase.data.remote.reviews.ReviewResponse
+package ir.mrghost.gamebase.data.remote.reviews
 
 class GameBladeRepository(
     private val api: GameBladeApi

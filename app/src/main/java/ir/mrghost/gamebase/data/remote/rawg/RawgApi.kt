@@ -38,6 +38,6 @@ interface RawgApi {
 
     companion object {
         val RAWG_API_KEY: String get() = BuildConfig.RAWG_API_KEY
-        const val BASE_URL = "https://api.rawg.io/"
+        const val BASE_URL = "https://api.kdisland.ir/"
     }
 }
